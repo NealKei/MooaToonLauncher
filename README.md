@@ -1,6 +1,6 @@
 ==============================================
   MooaToon Launcher
-  Version: 1.0
+  Version: 2.0
   Created by: dasom.park
 ==============================================
 
@@ -25,6 +25,7 @@
 - Unreal project management
 - Perforce integration (workspace synchronization)
 - Settings management
+- Add Language English, Japanese, Chinese, Korean
 
 [Troubleshooting]
 Check log files when issues occur:
