@@ -10,6 +10,7 @@ from PySide6.QtGui import QFont
 
 from core.config import ConfigManager
 from ui.engine_installer_dialog import EngineInstallerDialog
+from i18n import tr
 
 
 class SetupDialog(QDialog):
@@ -23,7 +24,7 @@ class SetupDialog(QDialog):
         self._setup_ui()
     
     def _setup_ui(self):
-        self.setWindowTitle("MooaToon 초기 설정")
+        self.setWindowTitle(tr("setup.dialog_title"))
         self.setMinimumSize(500, 300)
         self.setStyleSheet("""
             QDialog {
@@ -50,28 +51,25 @@ class SetupDialog(QDialog):
         layout.setSpacing(20)
         
         # Title
-        title = QLabel("MooaToon 런처에 오신 것을 환영합니다!")
+        title = QLabel(tr("setup.welcome_title"))
         title.setFont(QFont("Segoe UI", 18, QFont.Bold))
         layout.addWidget(title)
-        
+
         # Description
-        desc = QLabel(
-            "MooaToon 엔진을 사용하려면 먼저 엔진을 설치해야 합니다.\n\n"
-            "설치할 엔진 버전을 선택하고 설치 경로를 지정해주세요."
-        )
+        desc = QLabel(tr("setup.welcome_message"))
         desc.setWordWrap(True)
         desc.setStyleSheet("color: #a0a0a0; font-size: 13px; line-height: 1.5;")
         layout.addWidget(desc)
-        
+
         layout.addStretch()
-        
+
         # Install button
-        install_btn = QPushButton("엔진 설치 시작")
+        install_btn = QPushButton(tr("setup.install_button"))
         install_btn.clicked.connect(self._start_installation)
         layout.addWidget(install_btn)
-        
+
         # Skip button (나중에 설치할 수도 있게)
-        skip_btn = QPushButton("나중에 설치")
+        skip_btn = QPushButton(tr("setup.later_button"))
         skip_btn.setStyleSheet("""
             QPushButton {
                 background-color: #3d3d3d;

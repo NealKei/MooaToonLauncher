@@ -8,19 +8,19 @@ from pathlib import Path
 
 def get_resource_path(relative_path):
     """
-    리소스 파일의 절대 경로 반환 (PyInstaller 대응)
+    get resource file's absolute path (PyInstaller compatible)
     
     Args:
-        relative_path: 리소스 파일의 상대 경로 (예: "resources/icon.png")
+        relative_path: relative path to the resource file (e.g., "resources/icon.png")
     
     Returns:
-        Path: 절대 경로
+        Path: absolute path to the resource file
     """
     if hasattr(sys, '_MEIPASS'):
-        # PyInstaller로 빌드된 경우
+        # if PyInstaller Build
         base_path = Path(sys._MEIPASS)
     else:
-        # 개발 환경
+        # development environment
         base_path = Path(__file__).parent.parent
     
     return base_path / relative_path
@@ -28,62 +28,62 @@ def get_resource_path(relative_path):
 
 def load_stylesheet(qss_filename="styles.qss"):
     """
-    QSS 스타일시트 로드 (경로 치환 포함)
+    Load QSS stylesheet (with path replacement for SVGs if needed)
     
     Args:
-        qss_filename: QSS 파일명
+        qss_filename: QSS filename in resources folder
     
     Returns:
-        str: 스타일시트 내용 (빈 문자열 가능)
+        str: stylesheet content (empty string if not found)
     """
     qss_path = get_resource_path(f"resources/{qss_filename}")
     
     if not qss_path.exists():
-        print(f"[WARNING] 스타일시트를 찾을 수 없습니다: {qss_path}")
+        print(f"[WARNING] stylesheet not found: {qss_path}")
         return ""
     
     with open(qss_path, 'r', encoding='utf-8') as f:
         content = f.read()
     
-    # SVG 경로를 절대 경로로 치환 (필요한 경우)
+    # change SVG path to absolute path (if needed)
     check_svg_path = get_resource_path("resources/check.svg")
     
     if check_svg_path.exists():
-        # Windows 경로를 URL 형식으로 변환
+        # change Windows path to URL format
         svg_url = check_svg_path.as_posix()
         
-        # 상대 경로를 절대 경로로 치환
+        # replace relative path with absolute path
         content = content.replace(
             'url(resources/check.svg)',
             f'url({svg_url})'
         )
         
-        print(f"[INFO] SVG 경로 치환: {svg_url}")
+        print(f"[INFO] SVG path replacement: {svg_url}")
     
     return content
 
 
 def apply_stylesheet(app):
     """
-    QApplication에 스타일시트 적용
+    Apply stylesheet to QApplication instance
     
     Args:
-        app: QApplication 인스턴스
+        app: QApplication instance
     """
     stylesheet = load_stylesheet()
     if stylesheet:
         app.setStyleSheet(stylesheet)
-        print("[INFO] 스타일시트 적용 완료")
+        print("[INFO] stylesheet applied successfully")
     else:
-        print("[WARNING] 스타일시트 적용 실패")
+        print("[WARNING] failed to apply stylesheet")
 
 
 def check_git_installed():
     """
-    Git 설치 여부 확인
+    Check if Git is installed
     
     Returns:
-        tuple: (설치여부, 버전정보)
+        tuple: (installed, version_info)
     """
     try:
         result = subprocess.run(
@@ -101,19 +101,19 @@ def check_git_installed():
             return False, None
             
     except FileNotFoundError:
-        return False, "Git 실행 파일을 찾을 수 없습니다"
+        return False, "Git executable not found"
     except subprocess.TimeoutExpired:
-        return False, "Git 실행 시간 초과"
+        return False, "Git execution timeout"
     except Exception as e:
         return False, str(e)
 
 
 def check_p4_installed():
     """
-    Perforce (p4) 설치 여부 확인
+    Check if Perforce (p4) is installed
     
     Returns:
-        tuple: (설치여부, 버전정보)
+        tuple: (installed, version_info)
     """
     try:
         result = subprocess.run(
@@ -131,8 +131,8 @@ def check_p4_installed():
             return False, None
             
     except FileNotFoundError:
-        return False, "P4 실행 파일을 찾을 수 없습니다"
+        return False, "P4 executable not found"
     except subprocess.TimeoutExpired:
-        return False, "P4 실행 시간 초과"
+        return False, "P4 execution timeout"
     except Exception as e:
         return False, str(e)

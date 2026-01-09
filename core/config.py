@@ -9,7 +9,7 @@ from typing import List, Optional
 from pathlib import Path
 
 
-# MooaToon 주요 브랜치 목록 (UE 버전 기준, 최신순)
+# MooaToon Main Branch list (UE version based, latest first)
 MOOATOON_BRANCHES = ["5.7", "5.6", "5.5", "5.4"]
 
 
@@ -18,9 +18,9 @@ class ProjectConfig:
     """Individual project configuration"""
     name: str
     uproject: str
-    engine_branch: str = ""  # 사용할 엔진 브랜치 (예: "5.4")
-    p4_workspace: str = ""   # Perforce 워크스페이스 이름
-    p4_depot: str = ""       # Perforce depot 경로
+    engine_branch: str = ""  # used engine branch (e.g., "5.4")
+    p4_workspace: str = ""   # Perforce workspace name
+    p4_depot: str = ""       # Perforce depot path
     thumbnail: str = ""
     
     def exists(self) -> bool:
@@ -32,16 +32,16 @@ class ProjectConfig:
 class MooaToonConfig:
     """MooaToon engine configuration"""
     git_remote: str = "https://github.com/JasonMa0012/MooaToon.git"
-    local_root: str = ""  # 로컬 최상위 경로 (예: C:/Workspace/MooaToon)
-    installed_branches: List[str] = field(default_factory=list)  # 설치된 브랜치 목록
-    branch_paths: dict = field(default_factory=dict)  # 브랜치별 커스텀 경로 (예: {"5.4": "D:/Custom/5.4"})
+    local_root: str = ""  # local root path (e.g., C:/Workspace/MooaToon)
+    installed_branches: List[str] = field(default_factory=list)  # installed branch list
+    branch_paths: dict = field(default_factory=dict)  # custom paths for each branch (e.g., {"5.4": "D:/Custom/5.4"})
     
     def get_branch_path(self, branch: str) -> str:
         """Get local path for a specific branch"""
-        # 커스텀 경로가 있으면 우선 사용
+        # custom path if exists
         if branch in self.branch_paths and self.branch_paths[branch]:
             return self.branch_paths[branch]
-        # 기본 경로
+        # default path
         if not self.local_root:
             return ""
         return str(Path(self.local_root) / branch)
@@ -64,7 +64,7 @@ class MooaToonConfig:
         """Get list of actually installed branches"""
         installed = []
         
-        # 기본 경로에서 찾기
+        # find from root path
         if self.local_root:
             root = Path(self.local_root)
             if root.exists():
@@ -74,7 +74,7 @@ class MooaToonConfig:
                         if branch not in installed:
                             installed.append(branch)
         
-        # 커스텀 경로에서 찾기
+        # find from custom paths
         for branch, custom_path in self.branch_paths.items():
             if custom_path:
                 branch_path = Path(custom_path)
@@ -82,7 +82,7 @@ class MooaToonConfig:
                     if branch not in installed:
                         installed.append(branch)
         
-        # 버전 순서대로 정렬
+        # sort by version order
         installed.sort(key=lambda x: MOOATOON_BRANCHES.index(x) if x in MOOATOON_BRANCHES else 999)
         return installed
 
@@ -101,8 +101,9 @@ class LauncherConfig:
     p4: P4Config
     projects: List[ProjectConfig] = field(default_factory=list)
     developer_mode: bool = False
-    first_run: bool = True  # 최초 실행 여부
-    
+    first_run: bool = True  # first run
+    language: str = "ko"  # language setting (ko, en, ja, zh_CN)
+
     @classmethod
     def from_dict(cls, data: dict) -> 'LauncherConfig':
         """Create config from dictionary"""
@@ -139,7 +140,8 @@ class LauncherConfig:
             p4=p4,
             projects=projects,
             developer_mode=data.get('developer_mode', False),
-            first_run=data.get('first_run', True)
+            first_run=data.get('first_run', True),
+            language=data.get('language', 'ko')
         )
     
     def to_dict(self) -> dict:
@@ -167,7 +169,8 @@ class LauncherConfig:
                 for p in self.projects
             ],
             'developer_mode': self.developer_mode,
-            'first_run': self.first_run
+            'first_run': self.first_run,
+            'language': self.language
         }
     
     def is_engine_installed(self) -> bool:
@@ -190,24 +193,25 @@ class ConfigManager:
         },
         'projects': [],
         'developer_mode': False,
-        'first_run': True
+        'first_run': True,
+        'language': 'ko'
     }
     
     def __init__(self, config_path: Optional[str] = None):
         """
-        ConfigManager 초기화
+        ConfigManager initialization
         
         Args:
-            config_path: 설정 파일 경로 (None이면 기본 경로 사용)
+            config_path: configuration file path (None for default path)
         """
         if config_path is None:
-            # 기본 경로: 사용자 홈 디렉토리
-            # Windows: C:\Users\{사용자}\Documents\MooaToonLauncher\config.json
+            # base default path: user home directory
+            # Windows: C:\Users\{user}\Documents\MooaToonLauncher\config.json
             config_dir = Path.home() / "Documents" / "MooaToonLauncher"
             config_dir.mkdir(parents=True, exist_ok=True)
             self.config_path = config_dir / "config.json"
         else:
-            # 사용자 지정 경로
+            # user specified path
             self.config_path = Path(config_path)
         
         self._config: Optional[LauncherConfig] = None
@@ -253,6 +257,18 @@ class ConfigManager:
         if self._config:
             self._config.first_run = False
             self.save()
+
+    def set_language(self, language: str) -> None:
+        """Set application language"""
+        if self._config:
+            self._config.language = language
+            self.save()
+
+    def get_language(self) -> str:
+        """Get current language setting"""
+        if self._config:
+            return self._config.language
+        return 'ko'
     
     def set_mooatoon_root(self, path: str) -> None:
         """Set MooaToon local root path"""
@@ -301,13 +317,13 @@ class ConfigManager:
     
     def can_remove_engine(self, branch: str) -> tuple[bool, list[str]]:
         """
-        엔진 삭제 가능 여부 확인
+        Check if an engine can be removed
         
         Args:
-            branch: 브랜치명 (예: "5.4")
-        
+            branch: branch name (e.g., "5.4")
+
         Returns:
-            (삭제가능여부, 사용중인프로젝트명리스트)
+            (removable, list of using project names)
         """
         if not self._config:
             return False, []
@@ -322,13 +338,13 @@ class ConfigManager:
     
     def remove_engine(self, branch: str) -> bool:
         """
-        엔진을 config에서 제거 (물리 폴더는 유지)
+        Remove an engine from config (physical folder is preserved)
         
         Args:
-            branch: 브랜치명
+            branch: branch name (e.g., "5.4")
         
         Returns:
-            성공 여부
+            success or not
         """
         if not self._config:
             return False
@@ -337,11 +353,11 @@ class ConfigManager:
         if not can_remove:
             return False
         
-        # installed_branches에서 제거
+        # delete from installed_branches
         if branch in self._config.mooatoon.installed_branches:
             self._config.mooatoon.installed_branches.remove(branch)
         
-        # branch_paths에서 제거
+        # delete from branch_paths
         if branch in self._config.mooatoon.branch_paths:
             del self._config.mooatoon.branch_paths[branch]
         
@@ -351,45 +367,45 @@ class ConfigManager:
     
     def add_engine(self, branch: str, path: str = None) -> bool:
         """
-        엔진을 config에 등록 (설치는 하지 않음)
+        Register an engine in config (installation is not performed)
         
         Args:
-            branch: 브랜치명 (예: "5.4")
-            path: 엔진 경로 (None이면 기본 경로 사용)
+            branch: branch name (e.g., "5.4")
+            path: engine path (None for default path)
         
         Returns:
-            성공 여부
+            success or not
         """
         if not self._config:
             return False
         
-        # 이미 등록되어 있는지 확인
+        # check if already registered
         if branch in self._config.mooatoon.installed_branches:
             return False
         
-        # 경로 설정
+        # set path
         if path:
             self._config.mooatoon.set_branch_path(branch, path)
         
-        # installed_branches에 추가
+        # add to installed_branches
         self._config.mooatoon.installed_branches.append(branch)
         self.save()
         return True
     
     def check_engine_installed(self, branch: str, path: str) -> bool:
         """
-        지정된 경로에 엔진이 실제로 설치되어 있는지 확인
+        check if an engine is actually installed at the specified path
         
         Args:
-            branch: 브랜치명
-            path: 확인할 경로 (local_root)
+            branch: branch name
+            path: path to check (local_root)
         
         Returns:
-            설치 여부
+            installed or not
         """
         from pathlib import Path
-        
-        # 경로: path/branch/MooaToon-Engine-Precompiled/Windows/Engine/Binaries/Win64/UnrealEditor.exe
+
+        # path: path/branch/MooaToon-Engine-Precompiled/Windows/Engine/Binaries/Win64/UnrealEditor.exe
         branch_path = Path(path) / branch
         editor_exe = branch_path / "MooaToon-Engine-Precompiled" / "Windows" / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"
         
@@ -397,7 +413,7 @@ class ConfigManager:
     
     def get_installed_engines(self) -> list[dict]:
         """
-        설치된 엔진 목록 반환
+        Get list of installed engines
         
         Returns:
             [{"branch": "5.7", "path": "C:/..."}]

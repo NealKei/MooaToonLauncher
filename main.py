@@ -16,17 +16,18 @@ from PySide6.QtGui import QIcon
 from core.config import ConfigManager
 from ui.main_window import MainWindow
 from ui.setup_dialog import SetupDialog
+from i18n import init_i18n, tr
 
 from ui.main_window import MainWindow
 from core.utils import (
-    get_resource_path, 
-    check_git_installed, 
+    get_resource_path,
+    check_git_installed,
     check_p4_installed,
     apply_stylesheet
 )
 
 def setup_logging():
-    """로그 파일 설정"""
+    """setup Log File and Logging Configuration"""
     log_dir = Path.home() /"Document" / "MooaToonLauncher" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     
@@ -42,98 +43,78 @@ def setup_logging():
     )
     
     logging.info("="*50)
-    logging.info("MooaToon Launcher 시작")
-    logging.info(f"로그 파일: {log_file}")
+    logging.info(tr("logging.launcher_start"))
+    logging.info(tr("logging.log_file", log_file=log_file))
     logging.info("="*50)
 
 def check_dependencies():
-    """필수 프로그램 설치 확인"""
+    """Check for required and optional dependencies"""
     issues = []
     warnings = []
     
-    # Git 확인
+    # Check Git (required)
     git_installed, git_info = check_git_installed()
     if git_installed:
-        logging.info(f"Git 확인: {git_info}")
+        logging.info(tr("logging.git_check", git_info=git_info))
     else:
-        logging.warning(f"Git 미설치: {git_info}")
+        logging.warning(tr("logging.git_not_installed", git_info=git_info))
         issues.append(("Git", git_info, "https://git-scm.com/download/win", True))
-    
-    # P4 확인 (선택사항)
+
+    # Check P4 (optional)
     p4_installed, p4_info = check_p4_installed()
     if p4_installed:
-        logging.info(f"Perforce 확인: {p4_info}")
+        logging.info(tr("logging.p4_check", p4_info=p4_info))
     else:
-        logging.info(f"Perforce 미설치: {p4_info} (선택사항)")
+        logging.info(tr("logging.p4_not_installed", p4_info=p4_info))
         warnings.append(("Perforce (p4)", p4_info, "https://www.perforce.com/downloads/helix-command-line-client-p4", False))
     
     return issues, warnings
 
 def show_dependency_dialog(issues, warnings):
-    """의존성 문제 다이얼로그 표시"""
+    """show dependency dialog if there are issues or warnings"""
     if not issues and not warnings:
         return True
     
     message = ""
-    
-    # 필수 프로그램 (Git)
+
+    # dependency required (Git)
     if issues:
-        message += "⚠️ 필수 프로그램이 설치되어 있지 않습니다:\n\n"
+        message += tr("dialog.dependency_required_message")
         for name, info, url, required in issues:
             message += f"• {name}\n"
-            message += f"  상태: {info}\n"
-            message += f"  다운로드: {url}\n\n"
-        
-        message += "엔진 설치 기능을 사용하려면 Git을 설치해주세요.\n\n"
-    
-    # 선택 프로그램 (P4)
+            message += f"  {info}\n"
+            message += f"  {url}\n\n"
+
+        message += tr("dialog.dependency_git_required")
+
+    # optional programs (P4)
     if warnings:
         if issues:
             message += "-" * 40 + "\n\n"
-        message += "ℹ️ 선택 프로그램 (필요시 설치):\n\n"
+        message += tr("dialog.dependency_optional_message")
         for name, info, url, required in warnings:
             message += f"• {name}\n"
-            message += f"  Perforce 연동 기능을 사용하려면 설치가 필요합니다.\n"
-            message += f"  다운로드: {url}\n\n"
-    
+            message += f"  {tr('dialog.dependency_p4_info')}"
+            message += f"  {url}\n\n"
+
     if issues:
-        message += "계속하시겠습니까?"
+        message += tr("dialog.dependency_continue")
         reply = QMessageBox.warning(
             None,
-            "필수 프로그램 미설치",
+            tr("dialog.dependency_required_title"),
             message,
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
         return reply == QMessageBox.Yes
     else:
-        # 경고만 있는 경우 (P4)
+        # just Warning (P4)
         QMessageBox.information(
             None,
-            "선택 프로그램 안내",
+            tr("dialog.dependency_optional_title"),
             message
         )
         return True
-
-
-# def get_app_path() -> Path:
-#     """Get the application base path (works for both script and frozen exe)"""
-#     if getattr(sys, 'frozen', False):
-#         # Running as compiled exe
-#         return Path(sys.executable).parent
-#     else:
-#         # Running as script
-#         return Path(__file__).parent
-
-
-# def load_stylesheet(app: QApplication) -> None:
-#     """Load application stylesheet"""
-#     style_path = get_app_path() / "resources" / "styles.qss"
-    
-#     if style_path.exists():
-#         with open(style_path, "r", encoding="utf-8") as f:
-#             app.setStyleSheet(f.read())
-
 
 def setup_application(argv : list[str]) -> QApplication:
     """Setup and configure QApplication"""
@@ -161,40 +142,46 @@ def setup_application(argv : list[str]) -> QApplication:
 
 def main():
     """Main entry point"""
-    # 로깅 설정
-    setup_logging()
-
     try:
         app = setup_application(sys.argv)
 
-        # ★ 애플리케이션 아이콘 설정 (모든 창에 적용)
+        # Load configuration first to get language setting
+        config_manager = ConfigManager()
+
+        try:
+            config = config_manager.load()
+        except Exception as e:
+            # Initialize i18n with default language for error message
+            init_i18n('ko')
+            QMessageBox.critical(
+                None,
+                tr("dialog.config_error_title"),
+                tr("dialog.config_error_message", error=str(e))
+            )
+            return 1
+
+        # Initialize i18n with configured language
+        init_i18n(config.language)
+
+        # setup logging (i18n initialization after)
+        setup_logging()
+
+        logging.info(tr("logging.config_loaded"))
+        logging.info(tr("logging.config_path", config_path=config_manager.config_path))
+
+        # set application icon (applied to all windows)
         icon_path = get_resource_path("resources/MooaToonLogo.ico")
         if icon_path.exists():
             app.setWindowIcon(QIcon(str(icon_path)))
-            logging.info(f"아이콘 로드: {icon_path}")
+            logging.info(tr("logging.icon_loaded", icon_path=icon_path))
         else:
-            logging.warning(f"아이콘 파일 없음: {icon_path}")
-        
-        # 의존성 확인
+            logging.warning(tr("logging.icon_not_found", icon_path=icon_path))
+
+        # check dependencies
         issues, warnings = check_dependencies()
         if not show_dependency_dialog(issues, warnings):
-            logging.info("사용자가 실행을 취소했습니다")
+            logging.info(tr("logging.user_cancelled"))
             return 0
-
-        # Load configuration
-        config_manager = ConfigManager()
-        
-        try:
-            config = config_manager.load()
-            logging.info("Config 로드 완료")
-            logging.info(f"Config 경로: {config_manager.config_path}")
-        except Exception as e:
-            QMessageBox.critical(
-                None,
-                "설정 오류",
-                f"설정 파일을 불러오는 중 오류가 발생했습니다:\n{str(e)}"
-            )
-            return 1
         # Check if first run or no engine installed
         if config.first_run or not config.is_engine_installed():
             setup_dialog = SetupDialog(config_manager)
@@ -214,16 +201,13 @@ def main():
         return app.exec()
     
     except Exception as e:
-        logging.exception("예상치 못한 오류 발생")
-        
+        logging.exception(tr("logging.unexpected_error"))
+
         log_file = Path.home() /"Document" / "MooaToonLauncher" / "logs" / "launcher.log"
         QMessageBox.critical(
             None,
-            "오류 발생",
-            f"예상치 못한 오류가 발생했습니다.\n\n"
-            f"{str(e)}\n\n"
-            f"로그 파일을 개발자에게 전달해주세요:\n"
-            f"{log_file}"
+            tr("dialog.error_title"),
+            tr("dialog.error_message", error=str(e), log_file=log_file)
         )
         return 1
 

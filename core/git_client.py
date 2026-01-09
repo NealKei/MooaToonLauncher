@@ -164,17 +164,17 @@ class GitClient:
         }
         
         if not status["git_available"]:
-            status["error"] = "Git이 설치되어 있지 않습니다"
+            status["error"] = "Not Installed Git"
             return status
         
         if not self.local_path.exists():
-            status["error"] = f"경로가 존재하지 않습니다: {self.local_path}"
+            status["error"] = f"Path does not exist: {self.local_path}"
             return status
         
         status["repo_initialized"] = self.is_repo_initialized()
         
         if not status["repo_initialized"]:
-            status["error"] = "Git 저장소가 아닙니다"
+            status["error"] = "Not a Git repository"
             return status
         
         status["current_tag"] = self.get_current_tag()
@@ -194,40 +194,40 @@ class GitClient:
         Returns: (has_update, latest_tag, message)
         """
         if not self.is_git_available():
-            return False, None, "Git이 설치되어 있지 않습니다"
+            return False, None, "Not Installed Git"
         
         if not self.is_repo_initialized():
-            return False, None, "Git 저장소가 초기화되지 않았습니다"
+            return False, None, "Git repository is not initialized"
         
         # Fetch latest
         success, msg = self.fetch_remote()
         if not success:
-            return False, None, f"Fetch 실패: {msg}"
+            return False, None, f"Fetch failed: {msg}"
         
         # Get current and remote tags
         current_tag = self.get_current_tag()
         remote_tags = self.get_remote_tags()
         
         if not remote_tags:
-            return False, None, "원격 태그를 찾을 수 없습니다"
+            return False, None, "No remote tags found"
         
         latest_tag = remote_tags[0]
         
         if current_tag == latest_tag:
-            return False, latest_tag, f"최신 버전입니다: {latest_tag}"
+            return False, latest_tag, f"Latest version: {latest_tag}"
         
         if current_tag:
-            return True, latest_tag, f"업데이트 가능: {current_tag} → {latest_tag}"
+            return True, latest_tag, f"Update available: {current_tag} → {latest_tag}"
         else:
-            return True, latest_tag, f"최신 태그: {latest_tag}"
+            return True, latest_tag, f"Latest tag: {latest_tag}"
     
     def clone(self) -> Tuple[bool, str]:
         """Clone the repository if not exists"""
         if self.is_repo_initialized():
-            return True, "이미 저장소가 존재합니다"
+            return True, "Repository already exists"
         
         if not self._git_executable:
-            return False, "Git이 설치되어 있지 않습니다"
+            return False, "Git is not installed"
         
         # Create parent directory if needed
         self.local_path.parent.mkdir(parents=True, exist_ok=True)
@@ -238,5 +238,5 @@ class GitClient:
         )
         
         if success:
-            return True, "Clone 완료"
+            return True, "Clone completed"
         return False, stderr

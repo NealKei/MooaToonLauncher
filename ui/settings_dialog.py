@@ -3,8 +3,8 @@ Settings Dialog for MooaToon Launcher
 """
 import os
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
-    QPushButton, QLineEdit, QFileDialog, QMessageBox, 
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel,
+    QPushButton, QLineEdit, QFileDialog, QMessageBox,
     QTabWidget, QWidget, QGroupBox, QCheckBox, QFrame,
     QComboBox, QScrollArea
 )
@@ -13,6 +13,7 @@ from PySide6.QtGui import QFont
 
 from core.config import ConfigManager, ProjectConfig, MOOATOON_BRANCHES
 from core.p4_client import P4Client
+from i18n import tr, I18nManager
 
 
 class ProjectEditDialog(QDialog):
@@ -40,7 +41,7 @@ class ProjectEditDialog(QDialog):
             self._load_project(project)
     
     def _setup_ui(self):
-        self.setWindowTitle("프로젝트 추가" if not self.project else "프로젝트 수정")
+        self.setWindowTitle(tr("project_edit.dialog_title_add") if not self.project else tr("project_edit.dialog_title_edit"))
         self.setMinimumSize(550, 620)
         
         layout = QVBoxLayout(self)
@@ -48,29 +49,29 @@ class ProjectEditDialog(QDialog):
         layout.setSpacing(12)
         
         # Basic Info Group
-        basic_group = QGroupBox("기본 정보")
+        basic_group = QGroupBox(tr("project_edit.group_basic"))
         basic_layout = QVBoxLayout(basic_group)
         basic_layout.setContentsMargins(12, 20, 12, 12)
         basic_layout.setSpacing(6)
-        
+
         # Project Name
-        name_label = QLabel("프로젝트 이름")
+        name_label = QLabel(tr("project_edit.project_name_label"))
         basic_layout.addWidget(name_label)
         self.name_edit = QLineEdit()
-        self.name_edit.setPlaceholderText("예: LiveStream")
+        self.name_edit.setPlaceholderText(tr("project_edit.project_name_placeholder"))
         basic_layout.addWidget(self.name_edit)
         
         basic_layout.addSpacing(6)
         
         # UProject Path
-        uproject_label = QLabel(".uproject 파일 경로")
+        uproject_label = QLabel(tr("project_edit.project_path_label"))
         basic_layout.addWidget(uproject_label)
         path_row = QHBoxLayout()
         path_row.setSpacing(8)
         self.uproject_edit = QLineEdit()
-        self.uproject_edit.setPlaceholderText("예: D:/Projects/LiveStream/LiveStream.uproject")
+        self.uproject_edit.setPlaceholderText(tr("project_edit.project_path_placeholder"))
         path_row.addWidget(self.uproject_edit)
-        browse_btn = QPushButton("찾기")
+        browse_btn = QPushButton(tr("common.browse"))
         browse_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         browse_btn.setFixedWidth(60)
         browse_btn.setFixedHeight(36)
@@ -81,10 +82,10 @@ class ProjectEditDialog(QDialog):
         basic_layout.addSpacing(6)
         
         # Engine Version
-        engine_label = QLabel("엔진 버전")
+        engine_label = QLabel(tr("project_edit.engine_version_label"))
         basic_layout.addWidget(engine_label)
         self.engine_combo = QComboBox()
-        self.engine_combo.addItem("선택 안 함", "")
+        self.engine_combo.addItem(tr("project_edit.engine_version_none"), "")
         if self.config:
             for branch in self.config.mooatoon.installed_branches:
                 self.engine_combo.addItem(f"UE {branch}", branch)
@@ -93,21 +94,21 @@ class ProjectEditDialog(QDialog):
         layout.addWidget(basic_group)
         
         # Perforce Group
-        p4_group = QGroupBox("Perforce 설정")
+        p4_group = QGroupBox(tr("project_edit.group_perforce"))
         p4_layout = QVBoxLayout(p4_group)
         p4_layout.setContentsMargins(12, 20, 12, 12)
         p4_layout.setSpacing(6)
-        
+
         # Workspace
-        ws_label = QLabel("워크스페이스")
+        ws_label = QLabel(tr("project_edit.p4_workspace_label"))
         p4_layout.addWidget(ws_label)
         ws_row = QHBoxLayout()
         ws_row.setSpacing(8)
         self.workspace_combo = QComboBox()
-        self.workspace_combo.addItem("선택 안 함", "")
+        self.workspace_combo.addItem(tr("project_edit.p4_workspace_none"), "")
         self._load_workspaces()
         ws_row.addWidget(self.workspace_combo)
-        refresh_btn = QPushButton("새로고침")
+        refresh_btn = QPushButton(tr("common.refresh"))
         refresh_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         refresh_btn.setFixedWidth(100)
         refresh_btn.setFixedHeight(36)
@@ -118,23 +119,23 @@ class ProjectEditDialog(QDialog):
         p4_layout.addSpacing(6)
         
         # Depot path
-        depot_label = QLabel("Depot 경로 (선택사항)")
+        depot_label = QLabel(tr("project_edit.p4_depot_label"))
         p4_layout.addWidget(depot_label)
         self.depot_edit = QLineEdit()
-        self.depot_edit.setPlaceholderText("예: //SKINZ/LiveStream/...")
+        self.depot_edit.setPlaceholderText(tr("project_edit.p4_depot_placeholder"))
         p4_layout.addWidget(self.depot_edit)
         
         layout.addWidget(p4_group)
         
         # Thumbnail
-        thumb_group = QGroupBox("썸네일 (선택사항)")
+        thumb_group = QGroupBox(tr("project_edit.group_thumbnail"))
         thumb_layout = QHBoxLayout(thumb_group)
         thumb_layout.setContentsMargins(12, 20, 12, 12)
         thumb_layout.setSpacing(8)
         self.thumb_edit = QLineEdit()
-        self.thumb_edit.setPlaceholderText("이미지 파일 경로")
+        self.thumb_edit.setPlaceholderText(tr("project_edit.thumbnail_placeholder"))
         thumb_layout.addWidget(self.thumb_edit)
-        thumb_btn = QPushButton("찾기")
+        thumb_btn = QPushButton(tr("common.browse"))
         thumb_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         thumb_btn.setFixedWidth(60)
         thumb_btn.setFixedHeight(36)
@@ -147,12 +148,12 @@ class ProjectEditDialog(QDialog):
         # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        cancel_btn = QPushButton("취소")
+        cancel_btn = QPushButton(tr("common.cancel"))
         cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         cancel_btn.setFixedHeight(36)
         cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(cancel_btn)
-        save_btn = QPushButton("저장")
+        save_btn = QPushButton(tr("common.save"))
         save_btn.setFixedHeight(36)
         save_btn.clicked.connect(self._save)
         btn_layout.addWidget(save_btn)
@@ -165,7 +166,7 @@ class ProjectEditDialog(QDialog):
     
     def _load_workspaces(self):
         self.workspace_combo.clear()
-        self.workspace_combo.addItem("선택 안 함", "")
+        self.workspace_combo.addItem(tr("project_edit.p4_workspace_none"), "")
         p4 = self._get_p4_client()
         if p4 and p4.is_p4_available():
             for ws in p4.get_workspaces():
@@ -182,24 +183,24 @@ class ProjectEditDialog(QDialog):
         if idx >= 0: self.workspace_combo.setCurrentIndex(idx)
     
     def _browse_uproject(self):
-        file_path, _ = QFileDialog.getOpenFileName(self, "프로젝트 파일 선택", "", "Unreal Project (*.uproject)")
+        file_path, _ = QFileDialog.getOpenFileName(self, tr("project_edit.project_path_label"), "", "Unreal Project (*.uproject)")
         if file_path:
             self.uproject_edit.setText(file_path)
             if not self.name_edit.text():
                 self.name_edit.setText(os.path.splitext(os.path.basename(file_path))[0])
-    
+
     def _browse_thumbnail(self):
-        file_path, _ = QFileDialog.getOpenFileName(self, "썸네일 이미지 선택", "", "Images (*.png *.jpg *.jpeg *.bmp)")
+        file_path, _ = QFileDialog.getOpenFileName(self, tr("project_edit.group_thumbnail"), "", "Images (*.png *.jpg *.jpeg *.bmp)")
         if file_path: self.thumb_edit.setText(file_path)
     
     def _save(self):
         name = self.name_edit.text().strip()
         uproject = self.uproject_edit.text().strip()
         if not name:
-            QMessageBox.warning(self, "입력 오류", "프로젝트 이름을 입력해주세요.")
+            QMessageBox.warning(self, tr("dialog.input_error_title"), tr("dialog.input_error_name"))
             return
         if not uproject or not uproject.endswith('.uproject'):
-            QMessageBox.warning(self, "입력 오류", ".uproject 파일을 선택해주세요.")
+            QMessageBox.warning(self, tr("dialog.input_error_title"), tr("dialog.input_error_path"))
             return
         self.result_project = ProjectConfig(
             name=name, uproject=uproject,
@@ -251,14 +252,14 @@ class ProjectListItem(QFrame):
             info_layout.addWidget(p4_label)
         
         layout.addLayout(info_layout, 1)
-        
-        edit_btn = QPushButton("수정")
+
+        edit_btn = QPushButton(tr("common.edit"))
         edit_btn.setFixedSize(70, 32)
         edit_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; } QPushButton:hover { background-color: #4d4d4d; }")
         edit_btn.clicked.connect(lambda: self.edit_requested.emit(self.index))
         layout.addWidget(edit_btn)
-        
-        delete_btn = QPushButton("삭제")
+
+        delete_btn = QPushButton(tr("common.delete"))
         delete_btn.setFixedSize(70, 32)
         delete_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #f44336; border: none; border-radius: 4px; } QPushButton:hover { background-color: #4d4d4d; }")
         delete_btn.clicked.connect(lambda: self.delete_requested.emit(self.index))
@@ -281,30 +282,69 @@ class SettingsDialog(QDialog):
             self.setStyleSheet(stylesheet)
     
     def _setup_ui(self):
-        self.setWindowTitle("설정")
+        self.setWindowTitle(tr("settings.dialog_title"))
         self.setFixedSize(650, 550)
-        
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        
+
         self.tabs = QTabWidget()
-        self.tabs.addTab(self._create_projects_tab(), "프로젝트")
-        self.tabs.addTab(self._create_engine_tab(), "엔진")
-        self.tabs.addTab(self._create_p4_tab(), "Perforce")
+        self.tabs.addTab(self._create_general_tab(), tr("settings.tab_general"))
+        self.tabs.addTab(self._create_projects_tab(), tr("settings.tab_project"))
+        self.tabs.addTab(self._create_engine_tab(), tr("settings.tab_engine"))
+        self.tabs.addTab(self._create_p4_tab(), tr("settings.tab_perforce"))
         layout.addWidget(self.tabs)
-    
+
+    def _create_general_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(12)
+
+        # Language Settings Group
+        lang_group = QGroupBox(tr("settings.language_group"))
+        lang_layout = QVBoxLayout(lang_group)
+        lang_layout.setContentsMargins(12, 12, 12, 12)
+        lang_layout.setSpacing(8)
+
+        lang_label = QLabel(tr("settings.language_label"))
+        lang_layout.addWidget(lang_label)
+
+        self.language_combo = QComboBox()
+        for code, name in I18nManager.SUPPORTED_LANGUAGES.items():
+            self.language_combo.addItem(name, code)
+        lang_layout.addWidget(self.language_combo)
+
+        layout.addWidget(lang_group)
+        layout.addStretch()
+
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        cancel_btn = QPushButton(tr("common.cancel"))
+        cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
+        cancel_btn.setFixedHeight(36)
+        cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(cancel_btn)
+        save_btn = QPushButton(tr("common.save"))
+        save_btn.setFixedHeight(36)
+        save_btn.clicked.connect(self._save_general_settings)
+        btn_layout.addWidget(save_btn)
+        layout.addLayout(btn_layout)
+
+        return tab
+
     def _create_projects_tab(self) -> QWidget:
         tab = QWidget()
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        
+
         header = QHBoxLayout()
-        label = QLabel("프로젝트 목록")
+        label = QLabel(tr("settings.project_list_title"))
         label.setFont(QFont("Segoe UI", 14, QFont.Bold))
         header.addWidget(label)
         header.addStretch()
-        add_btn = QPushButton("+ 프로젝트 추가")
+        add_btn = QPushButton(tr("settings.project_add"))
         add_btn.setStyleSheet("QPushButton { background-color: #0078d4; color: white; } QPushButton:hover { background-color: #1084d8; }")
         add_btn.clicked.connect(self._add_project)
         header.addWidget(add_btn)
@@ -323,13 +363,13 @@ class SettingsDialog(QDialog):
 
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        cancel_btn = QPushButton("취소")
+        cancel_btn = QPushButton(tr("common.cancel"))
         cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         cancel_btn.setFixedHeight(36)
         cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(cancel_btn)
         layout.addLayout(btn_layout)
-        
+
         return tab
     
     def _create_engine_tab(self) -> QWidget:
@@ -337,26 +377,26 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        
+
         # 헤더
         header = QHBoxLayout()
-        label = QLabel("설치된 엔진")
+        label = QLabel(tr("settings.engine_list_title"))
         label.setFont(QFont("Segoe UI", 14, QFont.Bold))
         header.addWidget(label)
         header.addStretch()
-        
+
         # 추가/삭제 버튼
-        self.add_engine_btn = QPushButton("+ 엔진 추가")
+        self.add_engine_btn = QPushButton(tr("settings.engine_add"))
         self.add_engine_btn.setStyleSheet("QPushButton { background-color: #0078d4; color: white; } QPushButton:hover { background-color: #1084d8; }")
         self.add_engine_btn.clicked.connect(self._add_engine)
         header.addWidget(self.add_engine_btn)
-        
-        self.remove_engine_btn = QPushButton("선택 삭제")
+
+        self.remove_engine_btn = QPushButton(tr("settings.engine_delete"))
         self.remove_engine_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }QPushButton:disabled { background-color: #4a4a4a; color: #808080;}")
         self.remove_engine_btn.setEnabled(False)
         self.remove_engine_btn.clicked.connect(self._remove_engine)
         header.addWidget(self.remove_engine_btn)
-        
+
         layout.addLayout(header)
         
         # Engine Path
@@ -370,7 +410,7 @@ class SettingsDialog(QDialog):
         path_layout.addLayout(self.versions_container)
         
         # Placeholder for versions list
-        self.no_version_label = QLabel("설치된 엔진이 없습니다")
+        self.no_version_label = QLabel(tr("settings.engine_none"))
         self.no_version_label.setStyleSheet("color: #808080; font-size: 12px;")
         path_layout.addWidget(self.no_version_label)
         
@@ -396,12 +436,12 @@ class SettingsDialog(QDialog):
 
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        cancel_btn = QPushButton("취소")
+        cancel_btn = QPushButton(tr("common.cancel"))
         cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         cancel_btn.setFixedHeight(36)
         cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(cancel_btn)
-        save_btn = QPushButton("설정 저장")
+        save_btn = QPushButton(tr("common.save"))
         save_btn.setFixedHeight(36)
         save_btn.clicked.connect(self._save_engine_settings)
         btn_layout.addWidget(save_btn)
@@ -414,20 +454,20 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        
+
         p4_group = QGroupBox("Perforce 연결")
         p4_layout = QVBoxLayout(p4_group)
         p4_layout.setSpacing(12)
-        
-        port_label = QLabel("서버 주소")
+
+        port_label = QLabel(tr("settings.p4_server_label"))
         self.p4_port_edit = QLineEdit()
-        self.p4_port_edit.setPlaceholderText("예: ssl:perforce.company.com:1666")
+        self.p4_port_edit.setPlaceholderText(tr("settings.p4_server_placeholder"))
         p4_layout.addWidget(port_label)
         p4_layout.addWidget(self.p4_port_edit)
-        
-        user_label = QLabel("사용자")
+
+        user_label = QLabel(tr("settings.p4_user_label"))
         self.p4_user_edit = QLineEdit()
-        self.p4_user_edit.setPlaceholderText("Perforce User Name")
+        self.p4_user_edit.setPlaceholderText(tr("settings.p4_user_placeholder"))
         p4_layout.addWidget(user_label)
         p4_layout.addWidget(self.p4_user_edit)
         
@@ -438,24 +478,29 @@ class SettingsDialog(QDialog):
         
         layout.addWidget(p4_group)
         layout.addStretch()
-        
+
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        cancel_btn = QPushButton("취소")
+        cancel_btn = QPushButton(tr("common.cancel"))
         cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         cancel_btn.setFixedHeight(36)
         cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(cancel_btn)
-        save_btn = QPushButton("설정 저장")
+        save_btn = QPushButton(tr("common.save"))
         save_btn.setFixedHeight(36)
         save_btn.clicked.connect(self._save_p4_settings)
         btn_layout.addWidget(save_btn)
         layout.addLayout(btn_layout)
-        
+
         return tab
     
     def _load_settings(self):
         if not self.config: return
+        # Load language setting
+        current_lang = self.config.language
+        idx = self.language_combo.findData(current_lang)
+        if idx >= 0:
+            self.language_combo.setCurrentIndex(idx)
         # self.engine_root_edit.setText(self.config.mooatoon.local_root)
         self.git_remote_edit.setText(self.config.mooatoon.git_remote)
         self.dev_mode_check.setChecked(self.config.developer_mode)
@@ -534,7 +579,7 @@ class SettingsDialog(QDialog):
                 version_layout.addWidget(path_edit, 1)
                 
                 # Browse button
-                browse_btn = QPushButton("변경")
+                browse_btn = QPushButton(tr("common.browse"))
                 browse_btn.setMinimumSize(50, 28)
                 browse_btn.setStyleSheet("""
                     QPushButton {
@@ -617,25 +662,25 @@ class SettingsDialog(QDialog):
         
         # 삭제 불가능한 엔진이 있으면 경고
         if cannot_remove:
-            message = "다음 엔진은 프로젝트가 사용 중이어서 삭제할 수 없습니다:\n\n"
+            message = tr("settings.engine_remove_in_use")
             for branch, projects in cannot_remove:
                 project_list = ", ".join(projects)
                 message += f"• MooaToon {branch}: {project_list}\n"
-            message += "\n엔진을 삭제하려면 먼저 프로젝트의 엔진 버전을 변경해주세요."
-            QMessageBox.warning(self, "삭제 불가", message)
+            message += tr("settings.engine_remove_instruction")
+            QMessageBox.warning(self, tr("settings.engine_remove_title"), message)
             return
         
         # 삭제 확인
         if len(selected_branches) == 1:
-            message = f"MooaToon {selected_branches[0]}을(를) 삭제하시겠습니까?"
+            message = tr("settings.confirm_delete_engine_single", branch=selected_branches[0])
         else:
             branch_list = ", ".join(selected_branches)
-            message = f"선택한 {len(selected_branches)}개 엔진을 삭제하시겠습니까?\n({branch_list})"
-        
-        message += "\n\n※ config에서만 제거됩니다. 실제 폴더는 유지됩니다."
-        
+            message = tr("settings.confirm_delete_engine_multi", count=len(selected_branches), branches=branch_list)
+
+        message += tr("settings.confirm_delete_note")
+
         reply = QMessageBox.question(
-            self, "확인", message,
+            self, tr("settings.confirm_title"), message,
             QMessageBox.Yes | QMessageBox.No
         )
         
@@ -652,13 +697,13 @@ class SettingsDialog(QDialog):
             
             if success_count == len(selected_branches):
                 QMessageBox.information(
-                    self, "완료",
-                    f"{success_count}개 엔진이 제거되었습니다."
+                    self, tr("settings.complete_title"),
+                    tr("settings.engine_removed", count=success_count)
                 )
             else:
                 QMessageBox.warning(
-                    self, "부분 완료",
-                    f"{success_count}/{len(selected_branches)}개 엔진이 제거되었습니다."
+                    self, tr("settings.partial_complete_title"),
+                    tr("settings.engine_partial_removed", success=success_count, total=len(selected_branches))
                 )
     
     def _on_branch_path_changed(self, path_edit: QLineEdit):
@@ -727,13 +772,33 @@ class SettingsDialog(QDialog):
     def _delete_project(self, index: int):
         if not self.config or index >= len(self.config.projects): return
         project = self.config.projects[index]
-        reply = QMessageBox.question(self, "프로젝트 삭제", f"'{project.name}' 프로젝트를 삭제하시겠습니까?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        reply = QMessageBox.question(self, tr("settings.project_delete_title"), tr("settings.confirm_delete_project", name=project.name), QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if reply == QMessageBox.Yes:
             self.config.projects.pop(index)
             self.config_manager.save()
             self._refresh_project_list()
             self.settings_changed.emit()
     
+    def _save_general_settings(self):
+        if not self.config: return
+        old_lang = self.config.language
+        new_lang = self.language_combo.currentData()
+
+        if old_lang != new_lang:
+            self.config_manager.set_language(new_lang)
+            QMessageBox.information(
+                self,
+                tr("settings.save_complete_title"),
+                tr("settings.language_restart_required")
+            )
+        else:
+            QMessageBox.information(
+                self,
+                tr("settings.save_complete_title"),
+                tr("settings.general_settings_saved")
+            )
+        self.settings_changed.emit()
+
     def _save_engine_settings(self):
         if not self.config: return
         # self.config.mooatoon.local_root = self.engine_root_edit.text().strip()
@@ -743,7 +808,7 @@ class SettingsDialog(QDialog):
         #self.config_manager.update_installed_branches()
         self._update_installed_versions()
         self.settings_changed.emit()
-        QMessageBox.information(self, "저장 완료", "엔진 설정이 저장되었습니다.")
+        QMessageBox.information(self, tr("settings.save_complete_title"), tr("settings.engine_settings_saved"))
     
     def _save_p4_settings(self):
         if not self.config: return
@@ -751,15 +816,15 @@ class SettingsDialog(QDialog):
         self.config.p4.user = self.p4_user_edit.text().strip()
         self.config_manager.save()
         self.settings_changed.emit()
-        QMessageBox.information(self, "저장 완료", "Perforce 설정이 저장되었습니다.")
+        QMessageBox.information(self, tr("settings.save_complete_title"), tr("settings.p4_settings_saved"))
     
     def _p4_connection(self):
         p4 = P4Client(port=self.p4_port_edit.text().strip(), user=self.p4_user_edit.text().strip())
         if not p4.is_p4_available():
-            QMessageBox.warning(self, "연결 실패", "P4 클라이언트가 설치되어 있지 않습니다.")
+            QMessageBox.warning(self, tr("settings.p4_connection_failed"), tr("settings.p4_not_installed"))
             return
         success, msg = p4.test_connection()
         if success:
-            QMessageBox.information(self, "연결 성공", "Perforce 서버에 연결되었습니다.")
+            QMessageBox.information(self, tr("settings.p4_connection_success"), tr("settings.p4_connected"))
         else:
-            QMessageBox.warning(self, "연결 실패", msg)
+            QMessageBox.warning(self, tr("settings.p4_connection_failed"), msg)

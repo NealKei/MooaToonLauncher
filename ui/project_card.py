@@ -3,13 +3,14 @@ Project Card Widget for MooaToon Launcher
 """
 import os
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFrame, QSizePolicy
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap, QFont
 
 from core.config import ProjectConfig
+from i18n import tr
 
 
 class ProjectCard(QFrame):
@@ -74,7 +75,7 @@ class ProjectCard(QFrame):
         layout.addWidget(self.name_label)
         
         # Engine Version Badge
-        engine_text = f"UE {self.project.engine_branch}" if self.project.engine_branch else "엔진 미설정"
+        engine_text = f"UE {self.project.engine_branch}" if self.project.engine_branch else tr("project_card.engine_not_set")
         engine_color = "#4caf50" if self.project.engine_branch else "#f44336"
         
         self.engine_label = QLabel(engine_text)
@@ -102,7 +103,7 @@ class ProjectCard(QFrame):
         btn_layout.setSpacing(6)
         
         # Sync + Launch button (primary)
-        self.sync_launch_btn = QPushButton("Sync + 실행")
+        self.sync_launch_btn = QPushButton(tr("project_card.sync_and_run"))
         self.sync_launch_btn.setCursor(Qt.PointingHandCursor)
         self.sync_launch_btn.setStyleSheet("""
             QPushButton {
@@ -127,7 +128,7 @@ class ProjectCard(QFrame):
         # Enable only if P4 workspace is set
         if not self.project.p4_workspace:
             self.sync_launch_btn.setEnabled(False)
-            self.sync_launch_btn.setToolTip("P4 워크스페이스가 설정되지 않았습니다")
+            self.sync_launch_btn.setToolTip(tr("project_card.tooltip_no_workspace"))
         
         btn_layout.addWidget(self.sync_launch_btn)
         
@@ -135,7 +136,7 @@ class ProjectCard(QFrame):
         launch_row = QHBoxLayout()
         launch_row.setSpacing(6)
         
-        self.launch_btn = QPushButton("실행")
+        self.launch_btn = QPushButton(tr("project_card.run"))
         self.launch_btn.setCursor(Qt.PointingHandCursor)
         self.launch_btn.setStyleSheet("""
             QPushButton {
@@ -160,12 +161,12 @@ class ProjectCard(QFrame):
         if not self.project.exists():
             self.launch_btn.setEnabled(False)
             self.sync_launch_btn.setEnabled(False)
-            self.launch_btn.setToolTip(f"프로젝트를 찾을 수 없습니다:\n{self.project.uproject}")
+            self.launch_btn.setToolTip(tr("project_card.tooltip_project_not_found", path=self.project.uproject))
         
         launch_row.addWidget(self.launch_btn)
         
         # Edit button
-        self.edit_btn = QPushButton("수정")
+        self.edit_btn = QPushButton(tr("project_card.edit"))
         self.edit_btn.setFixedWidth(50)
         self.edit_btn.setCursor(Qt.PointingHandCursor)
         self.edit_btn.setStyleSheet("""
@@ -209,21 +210,21 @@ class ProjectCard(QFrame):
     def set_syncing(self, syncing: bool):
         """Update UI when syncing"""
         if syncing:
-            self.sync_launch_btn.setText("Sync 중...")
+            self.sync_launch_btn.setText(tr("project_card.syncing"))
             self.sync_launch_btn.setEnabled(False)
             self.launch_btn.setEnabled(False)
         else:
-            self.sync_launch_btn.setText("Sync + 실행")
+            self.sync_launch_btn.setText(tr("project_card.sync_and_run"))
             self.sync_launch_btn.setEnabled(bool(self.project.p4_workspace) and self.project.exists())
             self.launch_btn.setEnabled(self.project.exists())
     
     def set_launching(self, launching: bool):
         """Update UI when launching"""
         if launching:
-            self.launch_btn.setText("실행 중...")
+            self.launch_btn.setText(tr("project_card.running"))
             self.launch_btn.setEnabled(False)
             self.sync_launch_btn.setEnabled(False)
         else:
-            self.launch_btn.setText("실행")
+            self.launch_btn.setText(tr("project_card.run"))
             self.launch_btn.setEnabled(self.project.exists())
             self.sync_launch_btn.setEnabled(bool(self.project.p4_workspace) and self.project.exists())

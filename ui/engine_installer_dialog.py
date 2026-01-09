@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal, QProcess
 from core.config import ConfigManager, MOOATOON_BRANCHES
+from i18n import tr
 
 
 class EngineInstallerDialog(QDialog):
@@ -33,7 +34,7 @@ class EngineInstallerDialog(QDialog):
         if stylesheet:
             self.setStyleSheet(stylesheet)
         
-        self.setWindowTitle("MooaToon 엔진 설치")
+        self.setWindowTitle(tr("engine_installer.dialog_title"))
         self.setModal(False)  # 비모달
         self.setMinimumSize(600, 500)
         
@@ -62,32 +63,32 @@ class EngineInstallerDialog(QDialog):
     
     def _create_branch_selection(self) -> QGroupBox:
         """브랜치 선택 UI"""
-        group = QGroupBox("설치할 브랜치 선택")
+        group = QGroupBox(tr("engine_installer.group_branch"))
         layout = QVBoxLayout()
-        
+
         self.branch_checkboxes = {}
         for branch in MOOATOON_BRANCHES:
-            checkbox = QCheckBox(f"MooaToon {branch}")
+            checkbox = QCheckBox(tr("engine_installer.branch_checkbox", branch=branch))
             checkbox.stateChanged.connect(self._on_branch_changed)
             self.branch_checkboxes[branch] = checkbox
             layout.addWidget(checkbox)
-        
+
         group.setLayout(layout)
         return group
     
     def _create_path_settings(self) -> QGroupBox:
         """경로 설정 UI"""
-        group = QGroupBox("설치 경로")
+        group = QGroupBox(tr("engine_installer.group_path"))
         layout = QVBoxLayout()
-        
+
         # 기본 경로
         default_layout = QHBoxLayout()
-        default_layout.addWidget(QLabel("기본 경로:"))
+        default_layout.addWidget(QLabel(tr("engine_installer.path_default_label")))
         self.default_path_edit = QLineEdit()
         self.default_path_edit.setReadOnly(True)
         default_layout.addWidget(self.default_path_edit)
-        
-        browse_btn = QPushButton("찾아보기...")
+
+        browse_btn = QPushButton(tr("engine_installer.path_browse"))
         browse_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         browse_btn.clicked.connect(self._browse_default_path)
         default_layout.addWidget(browse_btn)
@@ -104,11 +105,11 @@ class EngineInstallerDialog(QDialog):
     
     def _create_progress_display(self) -> QGroupBox:
         """진행 상황 표시 UI"""
-        group = QGroupBox("설치 진행")
+        group = QGroupBox(tr("engine_installer.group_progress"))
         layout = QVBoxLayout()
-        
+
         # 현재 작업
-        self.status_label = QLabel("대기 중...")
+        self.status_label = QLabel(tr("engine_installer.progress_waiting"))
         layout.addWidget(self.status_label)
         
         # 진행률
@@ -130,21 +131,21 @@ class EngineInstallerDialog(QDialog):
         """버튼 생성"""
         layout = QHBoxLayout()
         layout.addStretch()
-        
-        self.install_btn = QPushButton("설치 시작")
+
+        self.install_btn = QPushButton(tr("engine_installer.button_install"))
         self.install_btn.clicked.connect(self._start_installation)
         layout.addWidget(self.install_btn)
-        
-        self.cancel_btn = QPushButton("취소")
+
+        self.cancel_btn = QPushButton(tr("engine_installer.button_cancel"))
         self.cancel_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         self.cancel_btn.clicked.connect(self._cancel_installation)
         layout.addWidget(self.cancel_btn)
-        
-        self.close_btn = QPushButton("닫기")
+
+        self.close_btn = QPushButton(tr("engine_installer.button_close"))
         self.close_btn.setStyleSheet("QPushButton { background-color: #3d3d3d; color: #e0e0e0; border: none; border-radius: 4px; padding: 8px 16px; } QPushButton:hover { background-color: #4d4d4d; }")
         self.close_btn.clicked.connect(self.accept)
         layout.addWidget(self.close_btn)
-        
+
         return layout
     
     def _load_installed_engines(self):
@@ -157,7 +158,7 @@ class EngineInstallerDialog(QDialog):
             if branch in installed:
                 checkbox.setEnabled(False)
                 checkbox.setChecked(True)
-                checkbox.setText(f"MooaToon {branch} (설치됨)")
+                checkbox.setText(tr("engine_installer.branch_installed", branch=branch))
         
         # 기본 경로 로드
         default_root = self.config_manager.config.mooatoon.local_root
@@ -179,23 +180,23 @@ class EngineInstallerDialog(QDialog):
         """경로 미리보기 업데이트"""
         default_root = self.default_path_edit.text()
         if not default_root:
-            self.path_preview.setText("기본 경로를 설정해주세요.")
+            self.path_preview.setText(tr("engine_installer.path_preview_set_default"))
             return
-        
+
         selected = [
             branch for branch, cb in self.branch_checkboxes.items()
             if cb.isChecked() and cb.isEnabled()
         ]
-        
+
         if not selected:
-            self.path_preview.setText("브랜치를 선택해주세요.")
+            self.path_preview.setText(tr("engine_installer.path_preview_select_branch"))
             return
         
-        preview_text = "설치될 경로:\n"
+        preview_text = tr("engine_installer.path_preview_header")
         for branch in selected:
             path = os.path.join(default_root, branch)
             preview_text += f"  • {branch}: {path}\n"
-        
+
         self.path_preview.setText(preview_text)
     
     def _browse_default_path(self):
@@ -217,26 +218,26 @@ class EngineInstallerDialog(QDialog):
         ]
         
         if not selected:
-            QMessageBox.warning(self, "경고", "설치할 브랜치를 선택해주세요.")
+            QMessageBox.warning(self, tr("common.warning"), tr("common.select_branch"))
             return
-        
+
         default_root = self.default_path_edit.text()
         if not default_root:
-            QMessageBox.warning(self, "경고", "설치 경로를 설정해주세요.")
+            QMessageBox.warning(self, tr("common.warning"), tr("common.set_install_path"))
             return
         
         # 경로 유효성 검사
         if not os.path.exists(default_root):
             reply = QMessageBox.question(
-                self, "확인",
-                f"경로가 존재하지 않습니다:\n{default_root}\n\n생성하시겠습니까?",
+                self, tr("common.ok"),
+                tr("common.path_not_exist", path=default_root),
                 QMessageBox.Yes | QMessageBox.No
             )
             if reply == QMessageBox.Yes:
                 try:
                     os.makedirs(default_root)
                 except Exception as e:
-                    QMessageBox.critical(self, "오류", f"경로 생성 실패:\n{e}")
+                    QMessageBox.critical(self, tr("common.error"), tr("common.path_create_failed", error=str(e)))
                     return
             else:
                 return
@@ -253,14 +254,14 @@ class EngineInstallerDialog(QDialog):
         
         # 이미 설치된 것만 있는 경우
         if already_installed and not need_install:
-            message = "다음 엔진은 이미 설치되어 있습니다:\n\n"
+            branches_text = ""
             for branch in already_installed:
                 branch_path = os.path.join(default_root, branch)
-                message += f"• MooaToon {branch}\n  {branch_path}\n"
-            message += "\nconfig에 등록하시겠습니까?"
-            
+                branches_text += f"• MooaToon {branch}\n  {branch_path}\n"
+
             reply = QMessageBox.question(
-                self, "이미 설치됨", message,
+                self, tr("common.already_installed_title"),
+                tr("common.already_installed_message", branches=branches_text),
                 QMessageBox.Yes | QMessageBox.No
             )
             
@@ -279,8 +280,8 @@ class EngineInstallerDialog(QDialog):
                 
                 if success_count > 0:
                     QMessageBox.information(
-                        self, "완료",
-                        f"{success_count}개 엔진이 등록되었습니다."
+                        self, tr("common.installation_complete"),
+                        tr("common.engines_registered", count=success_count)
                     )
                     self.installation_finished.emit(True)
                     self.accept()
@@ -288,18 +289,18 @@ class EngineInstallerDialog(QDialog):
         
         # 일부는 설치됨, 일부는 설치 필요
         if already_installed:
-            message = "다음 엔진은 이미 설치되어 있습니다:\n\n"
+            installed_text = ""
             for branch in already_installed:
-                message += f"• MooaToon {branch}\n"
-            message += "\n"
-            
+                installed_text += f"• MooaToon {branch}\n"
+
+            to_install_text = ""
             if need_install:
-                message += "다음 엔진을 설치하시겠습니까?\n\n"
                 for branch in need_install:
-                    message += f"• MooaToon {branch}\n"
-            
+                    to_install_text += f"• MooaToon {branch}\n"
+
             reply = QMessageBox.question(
-                self, "설치 확인", message,
+                self, tr("common.installation_confirm"),
+                tr("common.partial_installed_message", installed=installed_text, to_install=to_install_text),
                 QMessageBox.Yes | QMessageBox.No
             )
             
@@ -355,10 +356,10 @@ class EngineInstallerDialog(QDialog):
             self.current_branch
         )
         
-        self.status_label.setText(f"설치 중: MooaToon {self.current_branch}")
+        self.status_label.setText(tr("engine_installer.progress_installing", branch=self.current_branch))
         self._append_log(f"\n{'='*50}")
-        self._append_log(f"MooaToon {self.current_branch} 설치 시작")
-        self._append_log(f"경로: {branch_path}")
+        self._append_log(tr("engine_installer.log_install_start", branch=self.current_branch))
+        self._append_log(tr("engine_installer.log_install_path", path=branch_path))
         self._append_log(f"{'='*50}\n")
         
         # Git clone
@@ -387,10 +388,8 @@ class EngineInstallerDialog(QDialog):
             from PySide6.QtWidgets import QMessageBox
             QMessageBox.critical(
                 self,
-                "Git 미설치",
-                "Git이 설치되어 있지 않아 엔진을 설치할 수 없습니다.\n\n"
-                "Git 설치 후 다시 시도해주세요.\n"
-                "다운로드: https://git-scm.com/download/win"
+                tr("common.git_not_installed_title"),
+                tr("common.git_not_installed_message")
             )
             
             self._installation_complete_with_error()
@@ -453,7 +452,7 @@ class EngineInstallerDialog(QDialog):
 
     def _installation_complete_with_error(self):
         """설치 실패로 종료"""
-        self.status_label.setText("❌ 설치 실패")
+        self.status_label.setText(tr("engine_installer.progress_install_failed"))
         self.progress_bar.setVisible(False)
         
         self.close_btn.setEnabled(True)
@@ -667,14 +666,8 @@ class EngineInstallerDialog(QDialog):
             from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(
                 self,
-                "Git Clone 실패",
-                f"MooaToon {self.current_branch} 저장소 클론에 실패했습니다.\n\n"
-                f"가능한 원인:\n"
-                f"1. 인터넷 연결 문제\n"
-                f"2. 회사 방화벽/프록시 설정\n"
-                f"3. Git 저장소 접근 권한 문제\n"
-                f"4. 디스크 공간 부족\n\n"
-                f"네트워크 설정을 확인하고 다시 시도해주세요."
+                tr("common.git_clone_failed"),
+                tr("common.git_clone_failed_message", branch=self.current_branch)
             )
             
             self._install_next_branch()
@@ -765,7 +758,7 @@ class EngineInstallerDialog(QDialog):
         
         self._append_log(f"\n{'='*50}")
         self._append_log(f"MooaToon 설치 배치 파일 실행 중...")
-        self._append_log(f"경로: {setup_bat}")
+        self._append_log(tr("engine_installer.log_install_path", path=setup_bat))
         self._append_log(f"{'='*50}\n")
         
         # ★ QProcess가 없으면 새로 생성
@@ -831,7 +824,8 @@ class EngineInstallerDialog(QDialog):
                 self._append_log(f"\n❌ Setup.bat 실패 (exit code: {exit_code})")
             else:
                 self._append_log(f"\n⚠️ Setup.bat은 완료되었으나 UnrealEditor.exe를 찾을 수 없습니다")
-            self._append_log(f"예상 경로: {branch_path}/MooaToon-Engine-Precompiled/Windows/Engine/Binaries/Win64/UnrealEditor.exe")
+            expected_path = f"{branch_path}/MooaToon-Engine-Precompiled/Windows/Engine/Binaries/Win64/UnrealEditor.exe"
+            self._append_log(tr("engine_installer.log_expected_path", path=expected_path))
         
         # 다음 브랜치 설치
         self.process = None
@@ -839,16 +833,17 @@ class EngineInstallerDialog(QDialog):
     
     def _installation_complete(self):
         """모든 설치 완료"""
-        self.status_label.setText("✅ 모든 설치 완료!")
+        self.status_label.setText(tr("engine_installer.progress_all_complete"))
         self.progress_bar.setVisible(False)
         self._append_log(f"\n{'='*50}")
-        self._append_log("모든 엔진 설치가 완료되었습니다.")
-        
+        self._append_log(tr("engine_installer.log_install_complete"))
+
         # 최종 installed_branches 확인 로그
         if self.config_manager.config:
             final_list = self.config_manager.config.mooatoon.installed_branches
-            self._append_log(f"등록된 엔진: {', '.join(final_list) if final_list else '없음'}")
-        
+            engines = ', '.join(final_list) if final_list else tr("engine_installer.log_no_engines")
+            self._append_log(tr("engine_installer.log_registered_engines", engines=engines))
+
         self._append_log(f"{'='*50}\n")
         
         # UI 복구
@@ -861,10 +856,10 @@ class EngineInstallerDialog(QDialog):
         
         # 시그널 발송 (UI 갱신 트리거)
         self.installation_finished.emit(True)
-        
+
         QMessageBox.information(
-            self, "완료",
-            "MooaToon 엔진 설치가 완료되었습니다."
+            self, tr("common.installation_complete"),
+            tr("common.installation_complete_message")
         )
     
     def _cancel_installation(self):
@@ -874,18 +869,18 @@ class EngineInstallerDialog(QDialog):
             return
         
         reply = QMessageBox.question(
-            self, "확인",
-            "설치를 취소하시겠습니까?\n진행 중인 작업이 중단됩니다.",
+            self, tr("common.ok"),
+            tr("common.cancel_installation"),
             QMessageBox.Yes | QMessageBox.No
         )
-        
+
         if reply == QMessageBox.Yes:
             if self.process:
                 self.process.kill()
                 self.process = None
             self.install_queue.clear()
-            self._append_log("\n❌ 사용자가 설치를 취소했습니다.")
-            self.status_label.setText("설치 취소됨")
+            self._append_log(f"\n❌ {tr('engine_installer.log_user_cancelled')}")
+            self.status_label.setText(tr("engine_installer.progress_cancelled"))
             self.progress_bar.setVisible(False)
             self.close_btn.setEnabled(True)
     
@@ -914,13 +909,13 @@ class EngineInstallerDialog(QDialog):
         """닫기 이벤트"""
         if self.process and self.process.state() == QProcess.Running:
             reply = QMessageBox.question(
-                self, "확인",
-                "설치가 진행 중입니다.\n백그라운드에서 계속하시겠습니까?",
+                self, tr("common.ok"),
+                tr("common.installation_in_progress"),
                 QMessageBox.Yes | QMessageBox.No
             )
-            
+
             if reply == QMessageBox.No:
                 event.ignore()
                 return
-        
+
         event.accept()

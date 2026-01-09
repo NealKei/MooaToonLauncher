@@ -73,7 +73,7 @@ class P4Client:
                 cmd.extend(["-c", workspace])
             cmd.extend(args)
             
-            # 작업 디렉토리 결정
+            # decide work directory
             work_dir = cwd
             if work_dir is None and workspace:
                 ws = self._get_workspace_details(workspace)
@@ -84,7 +84,7 @@ class P4Client:
                 cmd,
                 capture_output=True,
                 text=True,
-                cwd=work_dir,  # ← 핵심!
+                cwd=work_dir,
                 creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             )
             return result.returncode == 0, result.stdout, result.stderr
@@ -95,8 +95,8 @@ class P4Client:
         """Test connection to Perforce server"""
         success, stdout, stderr = self._run_p4(["info"])
         if success:
-            return True, "연결 성공"
-        return False, stderr or "연결 실패"
+            return True, "Connection successful"
+        return False, stderr or "Connection failed"
     
     def get_workspaces(self) -> List[P4Workspace]:
         """Get list of workspaces for current user"""
@@ -172,19 +172,19 @@ class P4Client:
         
         ws_root = self.get_workspace_root(workspace)
         if not ws_root:
-            return False, f"워크스페이스 '{workspace}'를 찾을 수 없습니다"
+            return False, f"Workspace '{workspace}' not found"
         
         project = Path(project_path).resolve()
         root = Path(ws_root).resolve()
         
         try:
             relative = project.relative_to(root)
-            return True, f"유효한 경로: {relative}"
+            return True, f"Valid path: {relative}"
         except ValueError:
             return False, (
-                f"프로젝트가 워크스페이스 밖에 있습니다\n\n"
-                f"워크스페이스 Root: {root}\n"
-                f"프로젝트 경로: {project}"
+                f"Project is outside workspace\n\n"
+                f"Workspace Root: {root}\n"
+                f"Project Path: {project}"
             )
     
     def _get_workspace_details(self, name: str) -> Optional[P4Workspace]:
@@ -249,8 +249,8 @@ LineEnd: local
             )
             
             if result.returncode == 0:
-                return True, f"워크스페이스 '{name}' 생성 완료"
-            return False, result.stderr or "워크스페이스 생성 실패"
+                return True, f"Workspace '{name}' created successfully"
+            return False, result.stderr or "Failed to create workspace"
         except Exception as e:
             return False, str(e)
     
@@ -258,42 +258,42 @@ LineEnd: local
         """Sync files in a workspace"""
         sync_path = path
         
-        # 워크스페이스 Root 경로인지 확인
+        # Check if the path is a workspace root
         ws_root = self.get_workspace_root(workspace)
         if ws_root:
             ws_root_resolved = Path(ws_root).resolve()
             path_resolved = Path(path).resolve() if Path(path).is_absolute() else None
             
-            # 입력 경로가 워크스페이스 Root와 동일하면
+            # if input path is the workspace root
             if path_resolved and path_resolved == ws_root_resolved:
                 sync_path = "..."
             
-            # 로컬 절대 경로 처리
+            # Handle local absolute paths
             elif Path(path).is_absolute() and not path.startswith('//'):
                 try:
                     if path_resolved:
                         relative = path_resolved.relative_to(ws_root_resolved)
                         
-                        # Depot 경로로 변환 시도
+                        # Try to convert to depot path
                         depot_path = self.local_to_depot(workspace, str(path_resolved))
                         if depot_path:
                             sync_path = f"{depot_path}/..."
                         else:
-                            # 상대 경로 사용
+                            # Use relative path
                             sync_path = str(relative).replace('\\', '/') + '/...'
                 
                 except ValueError:
                     return False, (
-                        f"경로가 워크스페이스 밖에 있습니다\n"
-                        f"워크스페이스 Root: {ws_root_resolved}\n"
-                        f"입력 경로: {path_resolved}"
+                        f"Path is outside workspace\n"
+                        f"Workspace Root: {ws_root_resolved}\n"
+                        f"Input Path: {path_resolved}"
                     )
         
-        # Sync 실행
+        # execute Sync
         success, stdout, stderr = self._run_p4(["sync", sync_path], workspace=workspace)
         
         if success:
-            # ✅ stdout과 stderr 합치기 (Perforce는 둘 다 사용)
+            # merge stdout and stderr (use both in Perforce sync)
             combined_output = ""
             if stdout:
                 combined_output += stdout
@@ -302,20 +302,19 @@ LineEnd: local
                     combined_output += "\n"
                 combined_output += stderr
             
-            # up-to-date 체크
+            # up-to-date check
             if "up-to-date" in combined_output.lower():
-                return True, "이미 최신 상태입니다"
+                return True, "already up to date"
             
-            # 파일 업데이트 정보 추출
+            # parse file update information
             updated_files = self._parse_sync_output(combined_output)
             
             if updated_files > 0:
-                return True, f"{updated_files}개 파일 업데이트됨\n{combined_output[:500]}"
+                return True, f"{updated_files} files updated\n{combined_output[:500]}"
             
-            return True, combined_output or "Sync 완료"
+            return True, combined_output or "Sync completed"
         
-        return False, stderr or stdout or "Sync 실패"
-    
+        return False, stderr or stdout or "Sync failed"
     def _parse_sync_output(self, output: str) -> int:
         """Parse P4 sync output to count updated files"""
         if not output:
@@ -324,7 +323,7 @@ LineEnd: local
         count = 0
         for line in output.split('\n'):
             line = line.strip()
-            # P4 sync 출력 형식: "//depot/path/file.txt#1 - added as ..."
+            # P4 sync output format: "//depot/path/file.txt#1 - added as ..."
             if line and (
                 ' - added as ' in line or
                 ' - updating ' in line or
@@ -355,7 +354,7 @@ LineEnd: local
         }
         
         if not status["p4_available"]:
-            status["error"] = "P4가 설치되어 있지 않습니다"
+            status["error"] = "P4 is not installed"
             return status
         
         # Test connection
@@ -371,6 +370,6 @@ LineEnd: local
         if ws:
             status["workspace_exists"] = True
         else:
-            status["error"] = f"워크스페이스 '{workspace}'를 찾을 수 없습니다"
+            status["error"] = f"Workspace '{workspace}' not found"
         
         return status

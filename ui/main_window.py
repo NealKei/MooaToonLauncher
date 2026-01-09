@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QScrollArea, QFrame,
     QGridLayout, QMessageBox, QSizePolicy,
     QProgressDialog
@@ -19,6 +19,7 @@ from core.p4_client import P4Client
 from ui.project_card import ProjectCard
 from ui.settings_dialog import SettingsDialog
 from ui.dev_panel import DevPanel
+from i18n import tr
 
 class SyncWorker(QThread):
     """Background worker for P4 sync"""
@@ -72,7 +73,7 @@ class EngineInfoWidget(QFrame):
         layout.addWidget(engine_label)
         
         # Installed versions
-        self.versions_label = QLabel("설치된 버전: 확인 중...")
+        self.versions_label = QLabel(tr("main_window.engine_version_checking"))
         self.versions_label.setStyleSheet("color: #808080;")
         layout.addWidget(self.versions_label)
         
@@ -81,10 +82,10 @@ class EngineInfoWidget(QFrame):
     def update_versions(self, versions: list):
         """Update displayed versions"""
         if versions:
-            self.versions_label.setText(f"설치됨: {', '.join(versions)}")
+            self.versions_label.setText(tr("main_window.engine_installed", versions=', '.join(versions)))
             self.versions_label.setStyleSheet("color: #4caf50;")
         else:
-            self.versions_label.setText("설치된 엔진 없음")
+            self.versions_label.setText(tr("main_window.engine_not_installed"))
             self.versions_label.setStyleSheet("color: #f44336;")
 
 
@@ -141,13 +142,13 @@ class MainWindow(QMainWindow):
         
         # Projects Section
         projects_header = QHBoxLayout()
-        projects_label = QLabel("프로젝트")
+        projects_label = QLabel(tr("main_window.project_section_title"))
         projects_label.setFont(QFont("Segoe UI", 14, QFont.Bold))
         projects_label.setStyleSheet("color: #ffffff; margin-top: 8px;")
         projects_header.addWidget(projects_label)
         projects_header.addStretch()
-        
-        add_project_btn = QPushButton("+ 추가")
+
+        add_project_btn = QPushButton(tr("main_window.project_add_button"))
         add_project_btn.setStyleSheet("""
             QPushButton {
                 background-color: #0078d4;
@@ -221,7 +222,7 @@ class MainWindow(QMainWindow):
         layout.addStretch()
         
         # Settings button
-        settings_btn = QPushButton("설정")
+        settings_btn = QPushButton(tr("main_window.settings_button"))
         settings_btn.setMinimumSize(80, 36)
         settings_btn.setStyleSheet("""
             QPushButton {
@@ -374,12 +375,12 @@ class MainWindow(QMainWindow):
         
         # ✅ Progress Dialog (취소 버튼 있음)
         self.sync_progress = QProgressDialog(
-            "프로젝트 동기화 중...",
-            "취소",  # ✅ 취소 버튼 유지
+            tr("main_window.sync_progress_title"),
+            tr("main_window.sync_progress_cancel"),  # ✅ 취소 버튼 유지
             0, 0,
             self
         )
-        self.sync_progress.setWindowTitle("Sync 진행 중")
+        self.sync_progress.setWindowTitle(tr("main_window.sync_progress_title"))
         self.sync_progress.setWindowModality(Qt.WindowModal)
         self.sync_progress.setMinimumDuration(0)
         self.sync_progress.show()
@@ -458,22 +459,22 @@ class MainWindow(QMainWindow):
         
         if success:
             sync_info = self._parse_sync_message(message)
-            
+
             if sync_info['is_up_to_date']:
-                status_msg = "이미 최신 상태입니다.\n프로젝트를 실행합니다."
+                status_msg = tr("dialog.sync_complete_up_to_date")
             else:
-                status_msg = f"{sync_info['updated_files']}개 파일 업데이트됨\n프로젝트를 실행합니다."
-            
+                status_msg = tr("dialog.sync_complete_updated", count=sync_info['updated_files'])
+
             # ✅ 기존 메시지가 있으면 닫기
             if self.success_msg:
                 print("기존 success_msg 닫기")
                 self.success_msg.close()
                 self.success_msg = None
-            
+
             # ✅ 새 메시지 생성
             self.success_msg = QMessageBox(self)
             self.success_msg.setIcon(QMessageBox.Information)
-            self.success_msg.setWindowTitle("Sync 완료")
+            self.success_msg.setWindowTitle(tr("dialog.sync_complete_title"))
             self.success_msg.setText(status_msg)
             self.success_msg.setStandardButtons(QMessageBox.NoButton)
             self.success_msg.setWindowModality(Qt.NonModal)
